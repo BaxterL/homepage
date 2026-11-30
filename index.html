@@ -1,0 +1,153 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="void">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <meta name="theme-color" content="#060608" />
+    <link
+      rel="icon"
+      type="image/svg+xml"
+      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%23060608'/%3E%3Cpath d='M16 4 L18.8 13.2 L28 16 L18.8 18.8 L16 28 L13.2 18.8 L4 16 L13.2 13.2 Z' fill='%230A2EF5'/%3E%3C/svg%3E"
+    />
+    <title>TENFLAKE — Digital Craft · Code &amp; Visual Systems</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Noto+Sans+SC:wght@400;500;700&family=Space+Grotesk:wght@400;500;600;700&display=swap"
+      rel="stylesheet"
+    />
+  </head>
+  <body>
+    <!-- Full-bleed Fixed 3D Vector Canvas Stage -->
+    <canvas id="stage-canvas" aria-hidden="true"></canvas>
+
+    <!-- Fixed 4-Corner Print Registration Crosshairs & Minimal Telemetry HUD -->
+    <header class="hud-chrome" aria-label="Site controls and coordinates">
+      <!-- Top Bar -->
+      <div class="hud-row hud-top">
+        <div class="hud-corner hud-tl">
+          <span class="reg-cross" aria-hidden="true"></span>
+          <a href="#top" class="brand-chip" id="brand-chip">
+            <span class="klein-star" aria-hidden="true">✦</span>
+            <span>TENFLAKE.CN</span>
+          </a>
+          <span class="hud-meta hide-xs" id="hud-phase">01 // Z-WARP</span>
+        </div>
+
+        <div class="hud-corner hud-tr">
+          <nav class="control-tags" aria-label="Display controls">
+            <button
+              type="button"
+              class="swiss-tag"
+              id="btn-theme"
+              aria-label="Toggle VOID and PAPER polarity"
+              title="Toggle VOID / PAPER"
+            >
+              <span class="tag-dot" aria-hidden="true"></span>
+              <span id="theme-label">VOID / PAPER</span>
+            </button>
+            <button
+              type="button"
+              class="swiss-tag"
+              id="btn-replay"
+              aria-label="Replay 3.4s intro sequence"
+              title="Replay Intro"
+            >
+              REPLAY
+            </button>
+            <button
+              type="button"
+              class="swiss-tag"
+              id="btn-sfx"
+              aria-pressed="false"
+              aria-label="Toggle micro mechanical sound effects"
+              title="Toggle Micro SFX"
+            >
+              SFX: <span id="sfx-label">OFF</span>
+            </button>
+          </nav>
+          <span class="reg-cross" aria-hidden="true"></span>
+        </div>
+      </div>
+
+      <!-- Bottom Telemetry Bar -->
+      <div class="hud-row hud-bottom">
+        <div class="hud-corner hud-bl">
+          <span class="reg-cross" aria-hidden="true"></span>
+          <span class="hud-readout" id="hud-coords">Z +0.00m &nbsp;//&nbsp; θ 000.0°</span>
+        </div>
+        <div class="hud-corner hud-br">
+          <span class="hud-readout hide-xs" id="hud-pointer">X +0.00 &nbsp;Y +0.00</span>
+          <span class="hud-readout" id="hud-scroll">SCR 00%</span>
+          <span class="reg-cross" aria-hidden="true"></span>
+        </div>
+      </div>
+    </header>
+
+    <!-- Scrollable Editorial Document -->
+    <main id="top" class="page-flow">
+      <!-- HERO SECTION (100svh, reveals cleanly at Stage 3: 3.4s+) -->
+      <section class="hero-stage" id="hero-stage" aria-label="Introduction">
+        <div class="hero-grid">
+          <!-- Bottom-Left Typographic Identity Block -->
+          <div class="hero-identity" data-reveal="1">
+            <div class="eyebrow-row">
+              <span class="eyebrow-index">00 / INDEX</span>
+              <span class="eyebrow-rule" aria-hidden="true"></span>
+              <span class="eyebrow-domain">tenflake.cn</span>
+            </div>
+            <h1 class="hero-wordmark">TENFLAKE</h1>
+            <p class="hero-slogan">Digital Craft · Code &amp; Visual Systems</p>
+          </div>
+
+          <!-- Bottom-Right Swiss Index Navigation -->
+          <nav class="hero-nav" aria-label="Primary sections" data-reveal="2">
+            <div class="nav-header">
+              <span>DIRECTORY</span>
+              <span class="nav-scroll-cue" id="scroll-cue">SCROLL ↓</span>
+            </div>
+            <ul class="nav-list">
+              <li>
+                <a href="#works" class="nav-item" data-nav>
+                  <span class="nav-num">01</span>
+                  <span class="nav-name">WORKS</span>
+                  <span class="nav-desc">Selected Systems</span>
+                  <span class="nav-arrow" aria-hidden="true">↗</span>
+                </a>
+              </li>
+              <li>
+                <a href="#lab" class="nav-item" data-nav>
+                  <span class="nav-num">02</span>
+                  <span class="nav-name">LAB</span>
+                  <span class="nav-desc">Kinetic &amp; Shaders</span>
+                  <span class="nav-arrow" aria-hidden="true">↗</span>
+                </a>
+              </li>
+              <li>
+                <a href="#notes" class="nav-item" data-nav>
+                  <span class="nav-num">03</span>
+                  <span class="nav-name">NOTES</span>
+                  <span class="nav-desc">Essays &amp; Logs</span>
+                  <span class="nav-arrow" aria-hidden="true">↗</span>
+                </a>
+              </li>
+              <li>
+                <a href="#about" class="nav-item" data-nav>
+                  <span class="nav-num">04</span>
+                  <span class="nav-name">ABOUT</span>
+                  <span class="nav-desc">Practice &amp; Contact</span>
+                  <span class="nav-arrow" aria-hidden="true">↗</span>
+                </a>
+              </li>
+            </ul>
+          </nav>
+        </div>
+      </section>
+
+      <!-- Below-the-fold Swiss Editorial Content Container -->
+      <div class="editorial-shell" id="editorial-content"></div>
+    </main>
+
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>
