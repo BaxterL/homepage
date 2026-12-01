@@ -1,17 +1,20 @@
 import './styles.css';
 import { MicroSfxEngine } from './audio/microSfx';
-import { renderEditorialSections } from './content/sections';
 import { clamp, damp, easeInExpo, easeOutBack, easeOutExpo, lerp } from './core/math';
 import { PaperTextureEngine } from './core/paperTexture';
 import { PALETTES, type ThemeMode } from './core/theme';
 import { createResponsiveCamera, type Camera3D } from './core/zEngine';
 import { renderKineticStrips } from './scene/kineticStrips';
-import { renderMechanicalAperture } from './scene/stageAperture';
+import {
+  renderMechanicalAperture,
+  STAGE2_START,
+  STAGE3_START,
+} from './scene/stageAperture';
+import { renderTacticalGuidance } from './scene/stageBoot';
 import { renderSpacetimeLayer } from './scene/stageSpacetime';
 
 interface SeekOptions {
   theme?: ThemeMode;
-  scrollP?: number;
   pointerX?: number;
   pointerY?: number;
 }
@@ -24,7 +27,7 @@ declare global {
   }
 }
 
-class TenflakeApp {
+class TenflakeSinglePageApp {
   private canvas: HTMLCanvasElement;
   private ctx: CanvasRenderingContext2D;
   private paperEngine = new PaperTextureEngine();
@@ -35,35 +38,38 @@ class TenflakeApp {
   private dpr = Math.min(window.devicePixelRatio || 1, 2);
   private isMobile = window.innerWidth <= 960;
 
+  private colorSchemeMq = window.matchMedia('(prefers-color-scheme: dark)');
   private theme: ThemeMode = 'void';
+  private forcedTheme: ThemeMode | null = null;
   private reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-  // Timeline clock (0.0 -> 1.8s Stage 1, 1.8 -> 3.4s Stage 2, 3.4s+ Stage 3)
+  // Timeline clock:
+  //   0.00 -> 0.95s : Stage 0 Arknights Tactical Boot & Calibration Guide
+  //   0.95 -> 2.55s : Stage 1 Dashed-Line Spacetime Warp
+  //   2.55 -> 4.15s : Stage 2 3D Mechanical Aperture Lock-In & Callout Leaders
+  //   4.15s+        : Stage 3 Live Single-Screen Interactive Monument
   private t = 0;
   private lastPerf = performance.now();
   private manualSeekLock = false;
   private heroRevealed = false;
 
-  // Interactive parallax & scroll state (target vs smoothly damped current)
+  // Damped 3D pointer/touch/gyro parallax + subtle wheel impulse
   private targetPtrX = 0;
   private targetPtrY = 0;
   private ptrX = 0;
   private ptrY = 0;
-
-  private targetScrollP = 0;
-  private scrollP = 0;
+  private wheelImpulse = 0;
+  private copyResetTimer: number | null = null;
 
   // DOM references
   private heroStageEl: HTMLElement;
   private hudPhaseEl: HTMLElement | null;
   private hudCoordsEl: HTMLElement | null;
   private hudPointerEl: HTMLElement | null;
-  private hudScrollEl: HTMLElement | null;
-  private themeBtn: HTMLButtonElement | null;
-  private themeLabelEl: HTMLElement | null;
-  private replayBtn: HTMLButtonElement | null;
-  private sfxBtn: HTMLButtonElement | null;
-  private sfxLabelEl: HTMLElement | null;
+  private hudPolarityTextEl: HTMLElement | null;
+  private brandReplayBtn: HTMLButtonElement | null;
+  private copyQqBtn: HTMLButtonElement | null;
+  private qqStateEl: HTMLElement | null;
   private themeMetaEl: HTMLMetaElement | null;
 
   constructor() {
@@ -78,31 +84,24 @@ class TenflakeApp {
     this.hudPhaseEl = document.getElementById('hud-phase');
     this.hudCoordsEl = document.getElementById('hud-coords');
     this.hudPointerEl = document.getElementById('hud-pointer');
-    this.hudScrollEl = document.getElementById('hud-scroll');
-    this.themeBtn = document.getElementById('btn-theme') as HTMLButtonElement | null;
-    this.themeLabelEl = document.getElementById('theme-label');
-    this.replayBtn = document.getElementById('btn-replay') as HTMLButtonElement | null;
-    this.sfxBtn = document.getElementById('btn-sfx') as HTMLButtonElement | null;
-    this.sfxLabelEl = document.getElementById('sfx-label');
+    this.hudPolarityTextEl = document.getElementById('hud-polarity-text');
+    this.brandReplayBtn = document.getElementById('brand-replay') as HTMLButtonElement | null;
+    this.copyQqBtn = document.getElementById('btn-copy-qq') as HTMLButtonElement | null;
+    this.qqStateEl = document.getElementById('qq-state');
     this.themeMetaEl = document.querySelector('meta[name="theme-color"]');
 
-    // Render editorial content sections
-    const editorialEl = document.getElementById('editorial-content');
-    if (editorialEl) {
-      renderEditorialSections(editorialEl, () => this.sfx.playHoverTick());
-    }
-
-    // Parse optional URL parameters (?theme=paper, ?t=2.8) for deterministic previews
+    // Polarity follows system dark/light mode automatically (?theme= only for inspection)
     const urlParams = new URLSearchParams(window.location.search);
     const urlTheme = urlParams.get('theme');
     if (urlTheme === 'paper' || urlTheme === 'void') {
-      this.setTheme(urlTheme, false);
+      this.forcedTheme = urlTheme;
+      this.applyTheme(urlTheme);
     } else {
-      this.setTheme('void', false);
+      this.applyTheme(this.colorSchemeMq.matches ? 'void' : 'paper');
     }
 
     if (this.reducedMotion) {
-      this.t = 4.0;
+      this.t = 4.6;
       this.setHeroRevealed(true);
     }
 
@@ -110,18 +109,27 @@ class TenflakeApp {
     if (urlT !== null && !Number.isNaN(Number(urlT))) {
       this.manualSeekLock = true;
       this.t = Math.max(0, Number(urlT));
-      this.setHeroRevealed(this.t >= 3.15);
+      this.setHeroRevealed(this.t >= 3.65);
     }
 
     this.resize();
     this.bindEvents();
     this.exposeInspectionHooks();
 
-    // Render immediate frame 0 before starting RAF loop
     this.renderFrame(0.016);
     window.__tenflakeReady = true;
-
     requestAnimationFrame(this.loop);
+  }
+
+  private applyTheme(mode: ThemeMode): void {
+    this.theme = mode;
+    document.documentElement.setAttribute('data-theme', mode);
+    if (this.themeMetaEl) {
+      this.themeMetaEl.content = PALETTES[mode].bg;
+    }
+    if (this.hudPolarityTextEl) {
+      this.hudPolarityTextEl.textContent = mode === 'void' ? 'SYS // VOID' : 'SYS // PAPER';
+    }
   }
 
   private resize = (): void => {
@@ -135,23 +143,21 @@ class TenflakeApp {
     this.canvas.style.width = `${this.width}px`;
     this.canvas.style.height = `${this.height}px`;
 
-    this.updateTargetScroll();
     if (this.manualSeekLock) {
       this.renderFrame(0);
     }
   };
 
-  private updateTargetScroll = (): void => {
-    const vh = Math.max(1, window.innerHeight);
-    this.targetScrollP = clamp(window.scrollY / (vh * 1.15), 0, 2.2);
-    document.body.classList.toggle('is-scrolled', window.scrollY > 40);
-  };
-
   private bindEvents(): void {
     window.addEventListener('resize', this.resize, { passive: true });
-    window.addEventListener('scroll', this.updateTargetScroll, { passive: true });
 
-    // Smooth Mouse & Touch 3D Parallax
+    // Live OS Dark / Light Mode sync -> VOID / PAPER automatic inversion
+    this.colorSchemeMq.addEventListener('change', (ev) => {
+      if (this.forcedTheme) return;
+      this.applyTheme(ev.matches ? 'void' : 'paper');
+    });
+
+    // Smooth Mouse 3D Parallax
     window.addEventListener(
       'pointermove',
       (e: PointerEvent) => {
@@ -170,7 +176,17 @@ class TenflakeApp {
       this.targetPtrY = 0;
     });
 
-    // Touch drag gentle parallax on mobile
+    // Subtle elastic Z-breath impulse when user nudges mouse wheel on single screen
+    window.addEventListener(
+      'wheel',
+      (e: WheelEvent) => {
+        if (this.manualSeekLock || this.t < STAGE3_START) return;
+        this.wheelImpulse = clamp(this.wheelImpulse + Math.sign(e.deltaY) * 0.14, -0.45, 0.55);
+      },
+      { passive: true }
+    );
+
+    // Touch drag 3D parallax on mobile
     window.addEventListener(
       'touchmove',
       (e: TouchEvent) => {
@@ -184,7 +200,7 @@ class TenflakeApp {
       { passive: true }
     );
 
-    // Optional mobile gyroscope subtle 3D parallax (graceful, non-blocking)
+    // Mobile gyroscope 3D parallax
     window.addEventListener(
       'deviceorientation',
       (e: DeviceOrientationEvent) => {
@@ -197,63 +213,77 @@ class TenflakeApp {
       { passive: true }
     );
 
-    // Reduced motion live preference changes
-    const mq = window.matchMedia('(prefers-reduced-motion: reduce)');
-    mq.addEventListener('change', (ev) => {
+    // Reduced motion preference listener
+    const rmMq = window.matchMedia('(prefers-reduced-motion: reduce)');
+    rmMq.addEventListener('change', (ev) => {
       this.reducedMotion = ev.matches;
       if (this.reducedMotion) {
-        this.t = 4.0;
+        this.t = 4.6;
         this.setHeroRevealed(true);
       }
     });
 
-    // Top-Right Control Tag: VOID / PAPER Instant Polarity Inversion
-    this.themeBtn?.addEventListener('click', () => {
-      const next: ThemeMode = this.theme === 'void' ? 'paper' : 'void';
-      this.setTheme(next, true);
-    });
-
-    // Top-Right Control Tag: REPLAY 3.4s Intro Sequence
-    this.replayBtn?.addEventListener('click', () => {
-      this.replayIntro();
-    });
-
-    // Top-Right Control Tag: SFX OFF / ON
-    this.sfxBtn?.addEventListener('click', () => {
-      const on = this.sfx.toggle();
-      this.sfxBtn?.setAttribute('aria-pressed', String(on));
-      if (this.sfxLabelEl) {
-        this.sfxLabelEl.textContent = on ? 'ON' : 'OFF';
+    // Click TENFLAKE.CN brand chip or press R to replay the Arknights intro sequence
+    this.brandReplayBtn?.addEventListener('click', () => this.replayIntro());
+    window.addEventListener('keydown', (e: KeyboardEvent) => {
+      if (e.key === 'r' || e.key === 'R') {
+        if (e.metaKey || e.ctrlKey || e.altKey) return;
+        this.replayIntro();
       }
     });
 
-    // Nav & brand hover micro ticks
-    document.querySelectorAll('[data-nav], .brand-chip, .swiss-tag').forEach((el) => {
+    // Interactive QQ Click-to-Copy with tactile Klein Blue confirmation & audio chime
+    this.copyQqBtn?.addEventListener('click', () => {
+      void this.copyQqNumber();
+    });
+    this.copyQqBtn?.addEventListener('mouseenter', () => this.sfx.playHoverTick());
+
+    // Micro hover ticks on links & brand chip
+    document.querySelectorAll('[data-sfx-hover], .brand-chip').forEach((el) => {
       el.addEventListener('mouseenter', () => this.sfx.playHoverTick());
     });
   }
 
-  private setTheme(mode: ThemeMode, playSound: boolean): void {
-    this.theme = mode;
-    document.documentElement.setAttribute('data-theme', mode);
-    if (this.themeMetaEl) {
-      this.themeMetaEl.content = PALETTES[mode].bg;
+  private async copyQqNumber(): Promise<void> {
+    const qq = this.copyQqBtn?.dataset.qq || '2954839300';
+    try {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        await navigator.clipboard.writeText(qq);
+      } else {
+        const ta = document.createElement('textarea');
+        ta.value = qq;
+        ta.style.position = 'fixed';
+        ta.style.opacity = '0';
+        document.body.appendChild(ta);
+        ta.select();
+        document.execCommand('copy');
+        document.body.removeChild(ta);
+      }
+    } catch {
+      // Fallback silently if clipboard permission denied
     }
-    if (this.themeLabelEl) {
-      this.themeLabelEl.textContent = mode === 'void' ? 'VOID / PAPER' : 'PAPER / VOID';
+
+    this.sfx.playCopySuccess();
+    this.copyQqBtn?.classList.add('is-copied');
+    if (this.qqStateEl) {
+      this.qqStateEl.textContent = 'COPIED ✓';
     }
-    if (playSound) {
-      this.sfx.playPolarityFlip();
+    if (this.copyResetTimer !== null) {
+      window.clearTimeout(this.copyResetTimer);
     }
+    this.copyResetTimer = window.setTimeout(() => {
+      this.copyQqBtn?.classList.remove('is-copied');
+      if (this.qqStateEl) {
+        this.qqStateEl.textContent = 'COPY ✦';
+      }
+      this.copyResetTimer = null;
+    }, 1800);
   }
 
   private replayIntro(): void {
     this.manualSeekLock = false;
-    if (window.scrollY > 4) {
-      window.scrollTo({ top: 0, behavior: this.reducedMotion ? 'auto' : 'smooth' });
-    }
     if (this.reducedMotion) {
-      this.t = 4.0;
+      this.t = 4.6;
       this.setHeroRevealed(true);
       return;
     }
@@ -274,12 +304,8 @@ class TenflakeApp {
       this.manualSeekLock = true;
       this.t = Math.max(0, targetT);
       if (opts?.theme) {
-        this.setTheme(opts.theme, false);
-      }
-      if (typeof opts?.scrollP === 'number') {
-        this.scrollP = opts.scrollP;
-        this.targetScrollP = opts.scrollP;
-        document.body.classList.toggle('is-scrolled', opts.scrollP > 0.05 || window.scrollY > 40);
+        this.forcedTheme = opts.theme;
+        this.applyTheme(opts.theme);
       }
       if (typeof opts?.pointerX === 'number') {
         this.ptrX = opts.pointerX;
@@ -289,21 +315,24 @@ class TenflakeApp {
         this.ptrY = opts.pointerY;
         this.targetPtrY = opts.pointerY;
       }
-      this.setHeroRevealed(this.t >= 3.15);
+      this.setHeroRevealed(this.t >= 3.65);
       this.renderFrame(0);
     };
 
     window.__tenflakeState = () => ({
       t: this.t,
       theme: this.theme,
-      stage: this.t < 1.8 ? '01-warp' : this.t < 3.4 ? '02-lock' : '03-live',
+      stage:
+        this.t < 0.95
+          ? '00-boot'
+          : this.t < STAGE2_START
+            ? '01-warp'
+            : this.t < STAGE3_START
+              ? '02-lock'
+              : '03-live',
     });
   }
 
-  /**
-   * Compute Stage 1 forward Z-warp trajectory + velocity for the dashed spacetime tunnel.
-   * Accelerates sharply through 0.14s -> 1.65s, then locks smoothly at 1.80s.
-   */
   private computeWarpTrajectory(t: number): {
     tunnelZ: number;
     warpVelocity: number;
@@ -312,24 +341,31 @@ class TenflakeApp {
   } {
     if (this.reducedMotion) {
       return {
-        tunnelZ: 12.6 + this.scrollP * 3.8,
+        tunnelZ: 13.0,
         warpVelocity: 0,
-        tunnelIntensity: 0.22 * clamp(1 - this.scrollP * 0.65, 0.08, 1),
+        tunnelIntensity: 0.2,
         roll: 0,
       };
     }
 
-    if (t < 1.8) {
-      const p = clamp((t - 0.12) / 1.68);
-      // Accelerating forward curve with a crisp mid-flight surge around 0.9s
-      const surge = easeInExpo(p) * 9.2 + p * 5.6;
-      const tunnelZ = surge;
-      const dt = 0.01;
-      const pNext = clamp((t + dt - 0.12) / 1.68);
-      const nextZ = easeInExpo(pNext) * 9.2 + pNext * 5.6;
-      const warpVelocity = Math.max(0, (nextZ - tunnelZ) / dt);
+    // Stage 0 (0.00 -> 0.90s): Boot calibration — tunnel dormant
+    if (t < 0.9) {
+      return {
+        tunnelZ: 0,
+        warpVelocity: 0,
+        tunnelIntensity: 0,
+        roll: 0,
+      };
+    }
 
-      // Subtle architectural banking roll during warp, snapping cleanly back to 0 at 1.8s
+    // Stage 1 (0.90 -> 2.55s): High-velocity dashed-line spacetime warp
+    if (t < STAGE2_START) {
+      const p = clamp((t - 0.9) / (STAGE2_START - 0.9));
+      const tunnelZ = easeInExpo(p) * 9.4 + p * 5.8;
+      const dt = 0.01;
+      const pNext = clamp((t + dt - 0.9) / (STAGE2_START - 0.9));
+      const nextZ = easeInExpo(pNext) * 9.4 + pNext * 5.8;
+      const warpVelocity = Math.max(0, (nextZ - tunnelZ) / dt);
       const roll = Math.sin(p * Math.PI) * 0.095;
       return {
         tunnelZ,
@@ -339,22 +375,18 @@ class TenflakeApp {
       };
     }
 
-    // Stage 2 (1.8s -> 3.4s) & Stage 3 (3.4s+):
-    // Elastic settle into calm background depth tunnel + Scroll-to-Z forward motion!
-    const afterT = t - 1.8;
+    // Stage 2 (2.55 -> 4.15s) & Stage 3 (4.15s+): Elastic settle into calm depth scaffold
+    const afterT = t - STAGE2_START;
     const settleP = clamp(afterT / 0.75);
     const lockOvershoot = easeOutBack(settleP, 1.35) * 1.15;
-    const idleZDrift = Math.max(0, t - 3.4) * 0.24;
-    const tunnelZ = 14.8 + lockOvershoot + idleZDrift + this.scrollP * 4.6;
+    const idleZDrift = Math.max(0, t - STAGE3_START) * 0.24;
+    const tunnelZ = 15.2 + lockOvershoot + idleZDrift;
 
-    const tunnelIntensity =
-      lerp(0.85, 0.24, easeOutExpo(clamp(afterT / 0.9))) *
-      clamp(1 - Math.max(0, this.scrollP - 0.5) * 0.75, 0.12, 1);
-
+    const tunnelIntensity = lerp(0.85, 0.22, easeOutExpo(clamp(afterT / 0.9)));
     const roll = lerp(0.02, 0, easeOutExpo(clamp(afterT / 0.45))) + this.ptrX * -0.022;
     return {
       tunnelZ,
-      warpVelocity: afterT < 0.45 ? lerp(6.5, 0, easeOutExpo(afterT / 0.45)) : 0.25,
+      warpVelocity: afterT < 0.45 ? lerp(6.5, 0, easeOutExpo(afterT / 0.45)) : 0.22,
       tunnelIntensity,
       roll,
     };
@@ -369,13 +401,12 @@ class TenflakeApp {
         this.t += dt;
       }
 
-      // Smooth damped pointer parallax & scroll-to-Z interpolation
       this.ptrX = damp(this.ptrX, this.targetPtrX, 6.2, dt);
       this.ptrY = damp(this.ptrY, this.targetPtrY, 6.2, dt);
-      this.scrollP = damp(this.scrollP, this.targetScrollP, 7.5, dt);
+      this.wheelImpulse = damp(this.wheelImpulse, 0, 5.5, dt);
 
-      // Reveal hero Swiss typography cleanly right as Stage 2 completes into Stage 3
-      if (!this.heroRevealed && this.t >= 3.15) {
+      // Reveal Identity & QQ Contact panels via Arknights shutter wipe right after leader lines extend!
+      if (!this.heroRevealed && this.t >= 3.65) {
         this.setHeroRevealed(true);
       }
     }
@@ -391,51 +422,41 @@ class TenflakeApp {
 
     const warp = this.computeWarpTrajectory(this.t);
 
-    // Stage 2 elastic Z-lock detent + Stage 3 Scroll-to-Z forward dive!
-    const stage2T = this.reducedMotion ? 10 : Math.max(0, this.t - 1.8);
+    const stage2T = this.reducedMotion ? 10 : Math.max(0, this.t - STAGE2_START);
     const lockDetentZ =
-      this.t < 1.8
-        ? 0
-        : lerp(-0.52, 0, easeOutBack(clamp(stage2T / 0.85), 1.55));
+      this.t < STAGE2_START ? 0 : lerp(-0.52, 0, easeOutBack(clamp(stage2T / 0.85), 1.55));
 
-    // Scroll-to-Z drives camZ smoothly forward from 0 -> +4.25 so every 3D layer glides past the lens
-    const scrollCamZ = this.scrollP * 3.85;
-
-    // Interactive 3D Mouse/Touch Parallax (enabled smoothly as aperture locks in)
     const parallaxGain = this.reducedMotion
       ? 0.25
-      : this.t < 1.8
-        ? 0.16
-        : lerp(0.16, 1.0, easeOutExpo(clamp(stage2T / 0.9)));
+      : this.t < STAGE2_START
+        ? 0.14
+        : lerp(0.14, 1.0, easeOutExpo(clamp(stage2T / 0.9)));
 
-    const maxPan = this.isMobile ? 30 : 54;
+    const maxPan = this.isMobile ? 28 : 54;
     cam.camX = this.ptrX * maxPan * parallaxGain;
     cam.camY = this.ptrY * (maxPan * 0.74) * parallaxGain;
     cam.yaw = this.ptrX * 0.125 * parallaxGain;
     cam.pitch = this.ptrY * 0.095 * parallaxGain;
-    cam.camZ = lockDetentZ + scrollCamZ;
+    cam.camZ = lockDetentZ + this.wheelImpulse;
     cam.roll = warp.roll;
 
-    // Optional Web Audio micro-SFX during intro playback
     if (!this.manualSeekLock) {
-      this.sfx.updateIntro(this.t, warp.tunnelZ);
+      this.sfx.updateTimeline(this.t, warp.tunnelZ);
     }
 
-    // Begin crisp DPR-scaled render pass
     ctx.save();
     ctx.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
 
-    // 1. Clean Bipolar Ground (#060608 VOID or #F2EFE9 PAPER)
+    // 1. Bipolar Ground (#060608 VOID / #F2EFE9 PAPER)
     ctx.fillStyle = palette.bg;
     ctx.fillRect(0, 0, this.width, this.height);
 
-    // 2. Stage 1 Dashed-Line Spacetime Tunnel & Persistent Depth Scaffold
+    // 2. Stage 1 Dashed-Line Spacetime Warp & Depth Scaffold
     renderSpacetimeLayer(ctx, cam, palette, {
       t: this.t,
       tunnelZ: warp.tunnelZ,
       warpVelocity: warp.warpVelocity,
       tunnelIntensity: warp.tunnelIntensity,
-      scrollP: this.scrollP,
       reducedMotion: this.reducedMotion,
     });
 
@@ -443,39 +464,43 @@ class TenflakeApp {
     const pointerEnergy = clamp(Math.hypot(this.ptrX, this.ptrY));
     const telemetry = renderMechanicalAperture(ctx, cam, palette, {
       t: this.t,
-      scrollP: this.scrollP,
       pointerEnergy,
       reducedMotion: this.reducedMotion,
     });
 
-    // 4. Restrained Top & Bottom Edge Kinetic Strips (Barcode + Hairline Marquee)
+    // 4. Arknights Tactical Boot Calibration, Lock Shockwave & 45° Callout Leaders
+    renderTacticalGuidance(ctx, cam, palette, {
+      t: this.t,
+      isMobile: this.isMobile,
+      reducedMotion: this.reducedMotion,
+    });
+
+    // 5. Restrained Top & Bottom Edge Kinetic Strips (Barcode + Hairline Marquee)
     renderKineticStrips(ctx, palette, {
       t: this.t,
       width: this.width,
       height: this.height,
       isMobile: this.isMobile,
-      scrollP: this.scrollP,
       reducedMotion: this.reducedMotion,
     });
 
-    // 5. Archival Cotton-Paper Micro-Scratches + 15Hz Fine Print Grain Overlay
+    // 6. Archival Cotton-Paper Micro-Scratches + 15Hz Fine Print Grain Overlay
     this.paperEngine.apply(ctx, this.width, this.height, this.t, this.theme, this.reducedMotion);
 
     ctx.restore();
 
-    // Update crisp live telemetry HUD readouts
     this.updateTelemetryHud(warp.tunnelZ, telemetry.angleDeg);
   }
 
   private updateTelemetryHud(tunnelZ: number, angleDeg: number): void {
     if (this.hudPhaseEl) {
       const phaseText =
-        this.t < 1.8
-          ? '01 // Z-WARP'
-          : this.t < 3.4
-            ? '02 // APERTURE LOCK'
-            : this.scrollP > 0.25
-              ? '03 // Z-TRANSIT'
+        this.t < 0.95
+          ? '00 // BOOT SYNC'
+          : this.t < STAGE2_START
+            ? '01 // Z-WARP'
+            : this.t < STAGE3_START
+              ? '02 // APERTURE LOCK'
               : '03 // LIVE SPACE';
       if (this.hudPhaseEl.textContent !== phaseText) {
         this.hudPhaseEl.textContent = phaseText;
@@ -485,7 +510,7 @@ class TenflakeApp {
     if (this.hudCoordsEl) {
       const zDisplay = (tunnelZ * 1.25).toFixed(2).padStart(5, '0');
       const degDisplay = angleDeg.toFixed(1).padStart(5, '0');
-      this.hudCoordsEl.textContent = `Z +${zDisplay}m  //  θ ${degDisplay}°`;
+      this.hudCoordsEl.textContent = `Z +${zDisplay}M  //  θ ${degDisplay}°`;
     }
 
     if (this.hudPointerEl) {
@@ -493,13 +518,7 @@ class TenflakeApp {
       const sy = this.ptrY >= 0 ? `+${this.ptrY.toFixed(2)}` : this.ptrY.toFixed(2);
       this.hudPointerEl.textContent = `X ${sx}  Y ${sy}`;
     }
-
-    if (this.hudScrollEl) {
-      const docH = Math.max(1, document.documentElement.scrollHeight - window.innerHeight);
-      const pct = Math.round(clamp(window.scrollY / docH) * 100);
-      this.hudScrollEl.textContent = `SCR ${String(pct).padStart(2, '0')}%`;
-    }
   }
 }
 
-new TenflakeApp();
+new TenflakeSinglePageApp();

@@ -4,12 +4,34 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
     <meta name="theme-color" content="#060608" />
+    <meta name="color-scheme" content="dark light" />
+    <meta
+      name="description"
+      content="凛冬初十 (BAXTERL) 的个人主页 — tenflake.cn。Minecraft 指令、小工具、AI 应用与网页动效。"
+    />
     <link
       rel="icon"
       type="image/svg+xml"
       href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%23060608'/%3E%3Cpath d='M16 4 L18.8 13.2 L28 16 L18.8 18.8 L16 28 L13.2 18.8 L4 16 L13.2 13.2 Z' fill='%230A2EF5'/%3E%3C/svg%3E"
     />
-    <title>TENFLAKE — Digital Craft · Code &amp; Visual Systems</title>
+    <title>凛冬初十 · TENFLAKE</title>
+    <!-- Pre-paint polarity sync with OS dark/light mode (zero flash) -->
+    <script>
+      (function () {
+        var params = new URLSearchParams(window.location.search);
+        var forced = params.get('theme');
+        var isDark =
+          forced === 'void'
+            ? true
+            : forced === 'paper'
+              ? false
+              : window.matchMedia('(prefers-color-scheme: dark)').matches;
+        var mode = isDark ? 'void' : 'paper';
+        document.documentElement.setAttribute('data-theme', mode);
+        var meta = document.querySelector('meta[name="theme-color"]');
+        if (meta) meta.setAttribute('content', isDark ? '#060608' : '#F2EFE9');
+      })();
+    </script>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
@@ -21,131 +43,137 @@
     <!-- Full-bleed Fixed 3D Vector Canvas Stage -->
     <canvas id="stage-canvas" aria-hidden="true"></canvas>
 
-    <!-- Fixed 4-Corner Print Registration Crosshairs & Minimal Telemetry HUD -->
-    <header class="hud-chrome" aria-label="Site controls and coordinates">
-      <!-- Top Bar -->
+    <!-- Fixed 4-Corner Print Registration Crosshairs & Passive Tactical Telemetry -->
+    <header class="hud-chrome" aria-label="System telemetry">
       <div class="hud-row hud-top">
         <div class="hud-corner hud-tl">
           <span class="reg-cross" aria-hidden="true"></span>
-          <a href="#top" class="brand-chip" id="brand-chip">
+          <button
+            type="button"
+            class="brand-chip"
+            id="brand-replay"
+            title="点击重播开场过渡动画 (R)"
+            aria-label="TENFLAKE.CN — Replay intro"
+          >
             <span class="klein-star" aria-hidden="true">✦</span>
             <span>TENFLAKE.CN</span>
-          </a>
-          <span class="hud-meta hide-xs" id="hud-phase">01 // Z-WARP</span>
+          </button>
+          <span class="hud-meta hide-xs" id="hud-phase">00 // BOOT SYNC</span>
         </div>
 
         <div class="hud-corner hud-tr">
-          <nav class="control-tags" aria-label="Display controls">
-            <button
-              type="button"
-              class="swiss-tag"
-              id="btn-theme"
-              aria-label="Toggle VOID and PAPER polarity"
-              title="Toggle VOID / PAPER"
-            >
-              <span class="tag-dot" aria-hidden="true"></span>
-              <span id="theme-label">VOID / PAPER</span>
-            </button>
-            <button
-              type="button"
-              class="swiss-tag"
-              id="btn-replay"
-              aria-label="Replay 3.4s intro sequence"
-              title="Replay Intro"
-            >
-              REPLAY
-            </button>
-            <button
-              type="button"
-              class="swiss-tag"
-              id="btn-sfx"
-              aria-pressed="false"
-              aria-label="Toggle micro mechanical sound effects"
-              title="Toggle Micro SFX"
-            >
-              SFX: <span id="sfx-label">OFF</span>
-            </button>
-          </nav>
+          <span class="hud-readout hide-xs">CHONGQING · UTC+8</span>
+          <span class="hud-status-pill" id="hud-polarity">
+            <span class="status-dot" aria-hidden="true"></span>
+            <span id="hud-polarity-text">SYS // VOID</span>
+          </span>
           <span class="reg-cross" aria-hidden="true"></span>
         </div>
       </div>
 
-      <!-- Bottom Telemetry Bar -->
       <div class="hud-row hud-bottom">
         <div class="hud-corner hud-bl">
           <span class="reg-cross" aria-hidden="true"></span>
-          <span class="hud-readout" id="hud-coords">Z +0.00m &nbsp;//&nbsp; θ 000.0°</span>
+          <span class="hud-readout" id="hud-coords">Z +00.00M &nbsp;//&nbsp; θ 000.0°</span>
         </div>
         <div class="hud-corner hud-br">
           <span class="hud-readout hide-xs" id="hud-pointer">X +0.00 &nbsp;Y +0.00</span>
-          <span class="hud-readout" id="hud-scroll">SCR 00%</span>
+          <span class="hud-readout" id="hud-build">PRTS // TENFLAKE-01</span>
           <span class="reg-cross" aria-hidden="true"></span>
         </div>
       </div>
     </header>
 
-    <!-- Scrollable Editorial Document -->
-    <main id="top" class="page-flow">
-      <!-- HERO SECTION (100svh, reveals cleanly at Stage 3: 3.4s+) -->
-      <section class="hero-stage" id="hero-stage" aria-label="Introduction">
-        <div class="hero-grid">
-          <!-- Bottom-Left Typographic Identity Block -->
-          <div class="hero-identity" data-reveal="1">
-            <div class="eyebrow-row">
-              <span class="eyebrow-index">00 / INDEX</span>
-              <span class="eyebrow-rule" aria-hidden="true"></span>
-              <span class="eyebrow-domain">tenflake.cn</span>
-            </div>
-            <h1 class="hero-wordmark">TENFLAKE</h1>
-            <p class="hero-slogan">Digital Craft · Code &amp; Visual Systems</p>
+    <!-- Single-Screen Hero Monument (100svh, No Scroll Bloat) -->
+    <main class="single-stage" id="hero-stage" aria-label="凛冬初十 个人主页">
+      <div class="stage-grid">
+        <!-- Bottom-Left: Identity Module -->
+        <section class="panel-identity" data-reveal="1" aria-label="个人简介">
+          <div class="panel-kicker">
+            <span class="kicker-tag">ID // 01</span>
+            <span class="kicker-rule" aria-hidden="true"></span>
+            <span class="kicker-code">BAXTERL · TENFLAKE</span>
           </div>
 
-          <!-- Bottom-Right Swiss Index Navigation -->
-          <nav class="hero-nav" aria-label="Primary sections" data-reveal="2">
-            <div class="nav-header">
-              <span>DIRECTORY</span>
-              <span class="nav-scroll-cue" id="scroll-cue">SCROLL ↓</span>
-            </div>
-            <ul class="nav-list">
-              <li>
-                <a href="#works" class="nav-item" data-nav>
-                  <span class="nav-num">01</span>
-                  <span class="nav-name">WORKS</span>
-                  <span class="nav-desc">Selected Systems</span>
-                  <span class="nav-arrow" aria-hidden="true">↗</span>
-                </a>
-              </li>
-              <li>
-                <a href="#lab" class="nav-item" data-nav>
-                  <span class="nav-num">02</span>
-                  <span class="nav-name">LAB</span>
-                  <span class="nav-desc">Kinetic &amp; Shaders</span>
-                  <span class="nav-arrow" aria-hidden="true">↗</span>
-                </a>
-              </li>
-              <li>
-                <a href="#notes" class="nav-item" data-nav>
-                  <span class="nav-num">03</span>
-                  <span class="nav-name">NOTES</span>
-                  <span class="nav-desc">Essays &amp; Logs</span>
-                  <span class="nav-arrow" aria-hidden="true">↗</span>
-                </a>
-              </li>
-              <li>
-                <a href="#about" class="nav-item" data-nav>
-                  <span class="nav-num">04</span>
-                  <span class="nav-name">ABOUT</span>
-                  <span class="nav-desc">Practice &amp; Contact</span>
-                  <span class="nav-arrow" aria-hidden="true">↗</span>
-                </a>
-              </li>
-            </ul>
-          </nav>
-        </div>
-      </section>
+          <div class="title-lockup">
+            <h1 class="cn-name">凛冬初十</h1>
+            <span class="en-sub">TENFLAKE</span>
+          </div>
 
-      <!-- Below-the-fold Swiss Editorial Content Container -->
-      <div class="editorial-shell" id="editorial-content"></div>
+          <p class="role-line">MINECRAFT 指令 &nbsp;·&nbsp; 小工具 &nbsp;·&nbsp; AI 应用 &amp; 网页动效</p>
+          <p class="bio-line">做自己喜欢的。</p>
+        </section>
+
+        <!-- Bottom-Right: QQ Contact & Direct Links Module -->
+        <section class="panel-contact" data-reveal="2" aria-label="联系方式与链接">
+          <div class="panel-kicker">
+            <span class="kicker-tag">SIGNAL // CONTACT</span>
+            <span class="kicker-rule" aria-hidden="true"></span>
+            <span class="kicker-online"><i class="online-dot" aria-hidden="true"></i>ONLINE</span>
+          </div>
+
+          <!-- Primary QQ Contact Action Bar (Click to Copy) -->
+          <button
+            type="button"
+            class="qq-action"
+            id="btn-copy-qq"
+            data-qq="2954839300"
+            aria-label="复制 QQ 号 2954839300"
+          >
+            <span class="qq-left">
+              <span class="qq-badge">QQ</span>
+              <span class="qq-number" id="qq-number">2954839300</span>
+            </span>
+            <span class="qq-state" id="qq-state">COPY ✦</span>
+          </button>
+
+          <!-- Clean 1px Swiss Link Index -->
+          <nav class="quick-links" aria-label="外部链接">
+            <a href="mailto:2954839300@qq.com" class="q-link" data-sfx-hover>
+              <span class="q-idx">01</span>
+              <span class="q-label">QQ 邮箱</span>
+              <span class="q-val hide-sm">2954839300@qq.com</span>
+              <span class="q-arrow" aria-hidden="true">↗</span>
+            </a>
+            <a
+              href="https://github.com/BaxterL"
+              target="_blank"
+              rel="noopener noreferrer"
+              class="q-link"
+              data-sfx-hover
+            >
+              <span class="q-idx">02</span>
+              <span class="q-label">GITHUB</span>
+              <span class="q-val hide-sm">@BaxterL</span>
+              <span class="q-arrow" aria-hidden="true">↗</span>
+            </a>
+            <a
+              href="https://space.bilibili.com/437726454"
+              target="_blank"
+              rel="noopener noreferrer"
+              class="q-link"
+              data-sfx-hover
+            >
+              <span class="q-idx">03</span>
+              <span class="q-label">BILIBILI</span>
+              <span class="q-val hide-sm">UID 437726454</span>
+              <span class="q-arrow" aria-hidden="true">↗</span>
+            </a>
+            <a
+              href="https://baxterl.github.io/"
+              target="_blank"
+              rel="noopener noreferrer"
+              class="q-link"
+              data-sfx-hover
+            >
+              <span class="q-idx">04</span>
+              <span class="q-label">作品集</span>
+              <span class="q-val hide-sm">baxterl.github.io</span>
+              <span class="q-arrow" aria-hidden="true">↗</span>
+            </a>
+          </nav>
+        </section>
+      </div>
     </main>
 
     <script type="module" src="/src/main.ts"></script>

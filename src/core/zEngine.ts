@@ -122,15 +122,14 @@ export function createResponsiveCamera(
   isMobile: boolean
 ): Camera3D {
   const minDim = Math.min(width, height);
-  // Calibrated so outer orbital radius (worldR=200 at dz=1.38) spans ~50% of viewport height
-  // on desktop and ~58% of viewport width on mobile, leaving clean Swiss safe zones.
-  const focal = isMobile ? minDim * 1.12 : Math.min(width * 0.58, height * 0.92);
+  // Calibrated so outer orbital radius stays well clear of single-screen Identity + QQ modules
+  const focal = isMobile ? minDim * 0.98 : Math.min(width * 0.58, height * 0.91);
 
   return {
     width,
     height,
     cx: width * 0.5,
-    cy: isMobile ? height * 0.355 : height * 0.455,
+    cy: isMobile ? height * 0.31 : height * 0.455,
     focal,
     camX: 0,
     camY: 0,

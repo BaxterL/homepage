@@ -1,7 +1,6 @@
 import {
   TAU,
   clamp,
-  easeInExpo,
   easeOutExpo,
   electricalSnap,
   hash1,
@@ -17,23 +16,21 @@ export interface SpacetimeParams {
   tunnelZ: number;
   /** Instantaneous Z speed (drives dynamic dash stretching & speed streaks) */
   warpVelocity: number;
-  /** Overall visibility intensity (1.0 during Stage 1, restrained ~0.24 during Stage 2/3) */
+  /** Overall visibility intensity (1.0 during Stage 1, restrained ~0.22 during Stage 2/3) */
   tunnelIntensity: number;
-  /** Scroll progress [0..1+] */
-  scrollP: number;
   /** Reduced motion flag */
   reducedMotion: boolean;
 }
 
 /**
- * STAGE 1 · DASHED-LINE SPACETIME WARP (0.0s – 1.8s) + Persistent Depth Field
+ * STAGE 1 · DASHED-LINE SPACETIME WARP (0.95s – 2.55s) + Persistent Depth Field
  *
  * Pure Swiss graphic constructivist warp through 16 true-3D Z-depth dashed geometric gates:
  *  - Dashed concentric circles
  *  - Dashed nested squares
  *  - 10-division dashed vernier scale rings
  *  - 8 dashed 1-point perspective rails shooting from vanishing point to canvas corners/edges
- *  - 1-2 signature International Klein Blue coordinate frames sweeping past the lens
+ *  - Signature International Klein Blue coordinate frames sweeping past the lens
  */
 export function renderSpacetimeLayer(
   ctx: CanvasRenderingContext2D,
@@ -41,16 +38,16 @@ export function renderSpacetimeLayer(
   palette: ThemePalette,
   params: SpacetimeParams
 ): void {
-  const { t, tunnelZ, warpVelocity, tunnelIntensity, scrollP, reducedMotion } = params;
-  const { width, height, cx, cy } = cam;
+  const { t, tunnelZ, warpVelocity, tunnelIntensity, reducedMotion } = params;
+  const { width, height } = cam;
 
-  // 1. HORIZONTAL ORIGIN BASELINE HAIRLINE (ignites at t=0.0s, gently recedes as aperture locks)
+  // 1. HORIZONTAL ORIGIN BASELINE HAIRLINE (ignites at t=0.0s, persists cleanly)
   const baselineIgnition = reducedMotion ? 1 : electricalSnap(t, 0.02);
-  const baselineExpand = reducedMotion ? 1 : easeOutExpo(clamp(t / 0.34));
+  const baselineExpand = reducedMotion ? 1 : easeOutExpo(clamp(t / 0.36));
   const baselineAlpha =
-    t < 1.8
-      ? lerp(0.55, 0.22, clamp((t - 0.35) / 1.4))
-      : lerp(0.22, 0.12, clamp((t - 1.8) / 1.2)) * clamp(1 - scrollP * 1.1);
+    t < 2.55
+      ? lerp(0.55, 0.24, clamp((t - 0.95) / 1.4))
+      : lerp(0.24, 0.11, clamp((t - 2.55) / 1.1));
 
   if (baselineIgnition > 0 && baselineAlpha > 0.008) {
     const vp = projectPlane(4.6, cam);
@@ -65,9 +62,9 @@ export function renderSpacetimeLayer(
     ctx.stroke();
     ctx.setLineDash([]);
 
-    // Small vertical calibration ticks on baseline during early Stage 1
-    if (t < 1.9 && !reducedMotion) {
-      const tickFade = clamp(1 - (t - 1.2) / 0.7);
+    // Calibration ruler ticks during Boot & Stage 1
+    if (t < 2.6 && !reducedMotion) {
+      const tickFade = clamp(1 - (t - 1.95) / 0.65);
       ctx.strokeStyle = rgba(palette.fgRgb, 0.42 * tickFade * baselineIgnition);
       const ticks = 10;
       for (let i = -ticks / 2; i <= ticks / 2; i++) {
@@ -83,11 +80,11 @@ export function renderSpacetimeLayer(
     ctx.restore();
   }
 
-  // Tunnel gate activation (electrical snap right after star origin)
-  const warpIgnition = reducedMotion ? 1 : electricalSnap(t, 0.14);
+  // Stage 1 Z-Warp ignites crisply right after Stage 0 tactical boot completes (t = 0.90s)
+  const warpIgnition = reducedMotion ? 1 : electricalSnap(t, 0.9);
   if (warpIgnition <= 0 || tunnelIntensity <= 0.005) return;
 
-  // 2. EIGHT DASHED 1-POINT PERSPECTIVE RAILS (Vanishing point -> corners & cardinal edges)
+  // 2. EIGHT DASHED 1-POINT PERSPECTIVE RAILS
   drawDashedPerspectiveRails(
     ctx,
     cam,
@@ -104,11 +101,9 @@ export function renderSpacetimeLayer(
   const maxDepth = gateCount * zSpacing;
   const baseIdx = Math.floor(tunnelZ / zSpacing);
 
-  // Dynamic dash stretch factor driven by warp speed
   const speedNorm = clamp(warpVelocity / 11.5);
-  const dashStretch = 1 + speedNorm * 2.2;
+  const dashStretch = 1 + speedNorm * 2.25;
 
-  // Create a local virtual camera whose camZ is tunnelZ for the spacetime gate field
   const gateCam: Camera3D = {
     ...cam,
     camZ: tunnelZ,
@@ -123,18 +118,17 @@ export function renderSpacetimeLayer(
     const plane = projectPlane(wz, gateCam);
     if (!plane.visible) continue;
 
-    // Smooth optical depth fog (far fade-in + near lens pass-through fade)
     const farFade = clamp(1 - dz / maxDepth);
     const nearFade = clamp((dz - 0.16) / 0.28);
     const depthAlpha = Math.pow(farFade, 0.82) * nearFade;
     if (depthAlpha <= 0.01) continue;
 
-    // Determine if this gate is one of the 1-2 signature International Klein Blue coordinate sweeps
-    // Indexed so a Klein Blue coordinate frame sweeps dramatically past the lens around t=0.9s and t=1.5s!
-    const isKleinGate = !reducedMotion && t < 2.1 && (worldIdx === 4 || worldIdx === 9 || worldIdx === 14);
+    // 1-2 signature International Klein Blue coordinate sweeps during Stage 1 warp!
+    const isKleinGate =
+      !reducedMotion && t < 2.85 && (worldIdx === 4 || worldIdx === 9 || worldIdx === 14);
     const gateType = ((worldIdx % 3) + 3) % 3;
 
-    const baseR = 340; // world radius
+    const baseR = 340;
     const r = baseR * plane.scale;
     if (r < 6 || r > Math.max(width, height) * 1.95) continue;
 
@@ -146,8 +140,10 @@ export function renderSpacetimeLayer(
       ? rgba(palette.accentRgb, strokeAlpha)
       : rgba(palette.fgRgb, strokeAlpha);
 
-    // Subtle twist progression along Z
-    const twist = cam.roll + worldIdx * 0.065 + (reducedMotion ? 0 : Math.sin(t * 0.8 - worldIdx * 0.25) * 0.03);
+    const twist =
+      cam.roll +
+      worldIdx * 0.065 +
+      (reducedMotion ? 0 : Math.sin(t * 0.8 - worldIdx * 0.25) * 0.03);
 
     ctx.save();
     ctx.translate(plane.cx, plane.cy);
@@ -166,21 +162,12 @@ export function renderSpacetimeLayer(
     ctx.restore();
   }
 
-  // 4. HIGH-SPEED DASHED PERSPECTIVE VELOCITY STREAKS (active during Stage 1 acceleration & scroll warp)
-  if (!reducedMotion && (speedNorm > 0.08 || scrollP > 0.05)) {
-    const streakEnergy = Math.max(speedNorm, clamp(scrollP * 0.55));
-    drawVelocityStreaks(ctx, cam, palette, tunnelZ, streakEnergy, tunnelIntensity * warpIgnition);
+  // 4. HIGH-SPEED DASHED PERSPECTIVE VELOCITY STREAKS
+  if (!reducedMotion && speedNorm > 0.08) {
+    drawVelocityStreaks(ctx, cam, palette, tunnelZ, speedNorm, tunnelIntensity * warpIgnition);
   }
-
-  // Suppress unused variable warnings
-  void cx;
-  void cy;
-  void easeInExpo;
 }
 
-/**
- * 8 Dashed 1-Point Perspective Rails shooting from vanishing point to corners & cardinal edges.
- */
 function drawDashedPerspectiveRails(
   ctx: CanvasRenderingContext2D,
   cam: Camera3D,
@@ -195,7 +182,6 @@ function drawDashedPerspectiveRails(
   const maxR = Math.hypot(width, height) * 0.85;
   const speedNorm = clamp(warpVelocity / 11.0);
 
-  // 4 diagonal corner rays + 4 cardinal axes
   const cornerAngle = Math.atan2(height * 0.5, width * 0.5);
   const angles = [
     cornerAngle,
@@ -234,7 +220,6 @@ function drawDashedPerspectiveRails(
   ctx.restore();
 }
 
-/** Gate Type 0: Dashed Concentric Circle Gate */
 function drawDashedConcentricCircleGate(
   ctx: CanvasRenderingContext2D,
   r: number,
@@ -254,14 +239,12 @@ function drawDashedConcentricCircleGate(
   ctx.arc(0, 0, r, 0, TAU);
   ctx.stroke();
 
-  // Secondary inner fine dashed ring
   ctx.setLineDash([d1 * 0.45, g1 * 1.25]);
   ctx.lineWidth = lw * 0.75;
   ctx.beginPath();
   ctx.arc(0, 0, r * 0.84, 0, TAU);
   ctx.stroke();
 
-  // 4 sharp cardinal registration ticks on the circle
   ctx.setLineDash([]);
   const tickLen = clamp((6 + speedNorm * 8) / Math.sqrt(dz), 3, 16);
   ctx.beginPath();
@@ -275,7 +258,6 @@ function drawDashedConcentricCircleGate(
   ctx.stroke();
 }
 
-/** Gate Type 1: Dashed Nested Square Gate */
 function drawDashedNestedSquareGate(
   ctx: CanvasRenderingContext2D,
   r: number,
@@ -295,7 +277,6 @@ function drawDashedNestedSquareGate(
   ctx.setLineDash([d, g]);
   ctx.strokeRect(-half, -half, size, size);
 
-  // Inner counter-rotated dashed diamond/square
   ctx.save();
   ctx.rotate(worldIdx % 2 === 0 ? Math.PI / 4 : Math.PI / 16);
   const innerSize = size * 0.72;
@@ -305,7 +286,6 @@ function drawDashedNestedSquareGate(
   ctx.strokeRect(-ih, -ih, innerSize, innerSize);
   ctx.restore();
 
-  // Crisp solid corner L-brackets
   ctx.setLineDash([]);
   const bLen = clamp(10 / Math.sqrt(dz), 4, 18);
   ctx.beginPath();
@@ -319,7 +299,6 @@ function drawDashedNestedSquareGate(
   ctx.stroke();
 }
 
-/** Gate Type 2: 10-Division Dashed Vernier Scale Ring */
 function drawDashedVernierRingGate(
   ctx: CanvasRenderingContext2D,
   r: number,
@@ -333,7 +312,6 @@ function drawDashedVernierRingGate(
   ctx.strokeStyle = strokeColor;
   ctx.lineWidth = lw;
 
-  // Fine dashed circumference
   const d = clamp(3.5 * dashStretch, 2.5, 14);
   const g = clamp(5.5 * dashStretch, 4, 18);
   ctx.setLineDash([d, g]);
@@ -342,7 +320,6 @@ function drawDashedVernierRingGate(
   ctx.stroke();
   ctx.setLineDash([]);
 
-  // 10 major vernier divisions + 50 minor subdivisions
   const divisions = 10;
   const majorTick = clamp(14 / Math.sqrt(dz), 4, 22);
   const minorTick = majorTick * 0.42;
@@ -359,7 +336,6 @@ function drawDashedVernierRingGate(
   }
   ctx.stroke();
 
-  // Micro coordinate index on close vernier gates
   if (dz < 4.5 && alpha > 0.2) {
     const fontSize = clamp(Math.round(11 / Math.sqrt(dz)), 8, 13);
     ctx.fillStyle = strokeColor;
@@ -371,7 +347,6 @@ function drawDashedVernierRingGate(
   }
 }
 
-/** Signature International Klein Blue Coordinate Frame sweeping past the camera */
 function drawKleinCoordinateGate(
   ctx: CanvasRenderingContext2D,
   r: number,
@@ -386,20 +361,17 @@ function drawKleinCoordinateGate(
   const half = size * 0.5;
   const lw = clamp(1.85 / Math.sqrt(dz), 1.1, 2.8);
 
-  // Dashed Klein Blue primary frame
   ctx.strokeStyle = strokeColor;
   ctx.lineWidth = lw;
   ctx.setLineDash([clamp(10 * dashStretch, 6, 34), clamp(6 * dashStretch, 4, 18)]);
   ctx.strokeRect(-half, -half, size, size);
 
-  // Companion Klein Blue dashed circle inscribed
   ctx.lineWidth = lw * 0.65;
   ctx.setLineDash([4, 8]);
   ctx.beginPath();
   ctx.arc(0, 0, r * 0.74, 0, TAU);
   ctx.stroke();
 
-  // Solid precision corner L-brackets
   ctx.setLineDash([]);
   ctx.lineWidth = lw * 1.25;
   const bLen = clamp(22 / Math.sqrt(dz), 8, 34);
@@ -413,7 +385,6 @@ function drawKleinCoordinateGate(
   }
   ctx.stroke();
 
-  // Sharp Z-coordinate tag on top-right corner
   if (dz < 6.5 && alpha > 0.18) {
     const fontSize = clamp(Math.round(12 / Math.sqrt(dz)), 9, 15);
     ctx.fillStyle = rgba(palette.accentRgb, clamp(alpha * 1.1, 0, 1));
@@ -424,7 +395,6 @@ function drawKleinCoordinateGate(
   }
 }
 
-/** Radial dashed speed streaks rushing past periphery during warp */
 function drawVelocityStreaks(
   ctx: CanvasRenderingContext2D,
   cam: Camera3D,

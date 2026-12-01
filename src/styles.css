@@ -1,6 +1,8 @@
 /* ============================================================================
-   TENFLAKE.CN — Bipolar Swiss Constructivist Stylesheet
-   VOID (#060608 / #F7F5F0)  <->  PAPER (#F2EFE9 / #0B0B0E)
+   TENFLAKE.CN — Single-Screen Arknights × Swiss Constructivist Stylesheet
+   Automatically syncs with OS Dark/Light Mode:
+     Dark  -> VOID  (#060608 / #F7F5F0)
+     Light -> PAPER (#F2EFE9 / #0B0B0E)
    Single Signature Accent: International Klein Blue (#0A2EF5)
    ============================================================================ */
 
@@ -8,12 +10,11 @@
 html[data-theme='void'] {
   --bg: #060608;
   --fg: #f7f5f0;
-  --fg-muted: rgba(247, 245, 240, 0.56);
-  --fg-dim: rgba(247, 245, 240, 0.34);
+  --fg-muted: rgba(247, 245, 240, 0.58);
+  --fg-dim: rgba(247, 245, 240, 0.36);
   --rule: rgba(247, 245, 240, 0.16);
-  --rule-strong: rgba(247, 245, 240, 0.36);
-  --surface: rgba(6, 6, 8, 0.92);
-  --surface-hover: rgba(247, 245, 240, 0.045);
+  --rule-strong: rgba(247, 245, 240, 0.38);
+  --hover-bg: rgba(247, 245, 240, 0.055);
   --klein: #0a2ef5;
   --klein-fg: #f7f5f0;
 }
@@ -21,12 +22,11 @@ html[data-theme='void'] {
 html[data-theme='paper'] {
   --bg: #f2efe9;
   --fg: #0b0b0e;
-  --fg-muted: rgba(11, 11, 14, 0.58);
-  --fg-dim: rgba(11, 11, 14, 0.36);
+  --fg-muted: rgba(11, 11, 14, 0.6);
+  --fg-dim: rgba(11, 11, 14, 0.38);
   --rule: rgba(11, 11, 14, 0.16);
-  --rule-strong: rgba(11, 11, 14, 0.38);
-  --surface: rgba(242, 239, 233, 0.92);
-  --surface-hover: rgba(11, 11, 14, 0.04);
+  --rule-strong: rgba(11, 11, 14, 0.4);
+  --hover-bg: rgba(11, 11, 14, 0.045);
   --klein: #0a2ef5;
   --klein-fg: #f7f5f0;
 }
@@ -39,21 +39,15 @@ html[data-theme='paper'] {
   padding: 0;
 }
 
-html {
+html,
+body {
+  height: 100%;
   background-color: var(--bg);
   color: var(--fg);
   font-family: 'Space Grotesk', 'Noto Sans SC', system-ui, -apple-system, sans-serif;
-  scroll-behavior: smooth;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
-}
-
-body {
-  background-color: var(--bg);
-  color: var(--fg);
-  min-height: 100svh;
-  overflow-x: hidden;
-  selection-background-color: var(--klein);
+  overflow: hidden;
 }
 
 ::selection {
@@ -94,7 +88,7 @@ button {
 }
 
 /* ============================================================================
-   FIXED 4-CORNER REGISTRATION CROSSHAIRS & MINIMAL SWISS HUD CHROME
+   FIXED 4-CORNER REGISTRATION CROSSHAIRS & PASSIVE TACTICAL TELEMETRY
    ============================================================================ */
 .hud-chrome {
   position: fixed;
@@ -115,17 +109,7 @@ button {
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  padding: 14px 20px;
-}
-
-body.is-scrolled .hud-top {
-  background-color: var(--bg);
-  border-bottom: 1px solid var(--rule);
-}
-
-body.is-scrolled .hud-bottom {
-  background-color: var(--bg);
-  border-top: 1px solid var(--rule);
+  padding: 13px 20px;
 }
 
 .hud-corner {
@@ -135,7 +119,6 @@ body.is-scrolled .hud-bottom {
   pointer-events: auto;
 }
 
-/* Razor-sharp 1px Print Registration Crosshair (+) */
 .reg-cross {
   position: relative;
   width: 11px;
@@ -171,7 +154,8 @@ body.is-scrolled .hud-bottom {
   gap: 7px;
   font-weight: 600;
   color: var(--fg);
-  padding: 3px 0;
+  padding: 2px 0;
+  transition: color 100ms steps(2);
 }
 
 .brand-chip:hover {
@@ -192,650 +176,383 @@ body.is-scrolled .hud-bottom {
   white-space: nowrap;
 }
 
-/* Top-Right Swiss Control Tags (VOID / PAPER · REPLAY · SFX) */
-.control-tags {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-}
-
-.swiss-tag {
+/* Passive OS Polarity Status Tag (No interactive clutter) */
+.hud-status-pill {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
-  height: 24px;
+  gap: 7px;
+  height: 22px;
   padding: 0 9px;
-  border: 1px solid var(--rule-strong);
-  background-color: var(--bg);
-  color: var(--fg);
-  font-family: 'JetBrains Mono', monospace;
+  border: 1px solid var(--rule);
   font-size: 10px;
-  font-weight: 500;
-  letter-spacing: 0.08em;
-  line-height: 1;
-  white-space: nowrap;
-  transition: border-color 120ms steps(2), color 120ms steps(2), background-color 120ms steps(2);
-}
-
-.swiss-tag:hover,
-.swiss-tag:focus-visible {
-  border-color: var(--klein);
-  color: var(--klein);
-  outline: none;
-}
-
-.swiss-tag[aria-pressed='true'] {
-  border-color: var(--klein);
-  background-color: var(--klein);
-  color: var(--klein-fg);
-}
-
-.tag-dot {
-  width: 6px;
-  height: 6px;
-  background-color: var(--klein);
-  display: inline-block;
-  flex: none;
-}
-
-/* ============================================================================
-   HERO STAGE (STAGE 3 HANDOVER — SWISS SAFE-AREA FRAMING, ZERO GLASSMORPHISM)
-   ============================================================================ */
-.page-flow {
-  position: relative;
-  z-index: 10;
-}
-
-.hero-stage {
-  position: relative;
-  min-height: 100svh;
-  display: flex;
-  flex-direction: column;
-  justify-content: flex-end;
-  padding: 96px 36px 96px;
+  color: var(--fg-muted);
   pointer-events: none;
 }
 
-.hero-grid {
+.status-dot {
+  width: 5px;
+  height: 5px;
+  background-color: var(--klein);
+  display: inline-block;
+}
+
+/* ============================================================================
+   SINGLE-SCREEN MONUMENT STAGE (100svh, ZERO SCROLL)
+   ============================================================================ */
+.single-stage {
+  position: relative;
+  z-index: 10;
+  height: 100svh;
+  width: 100vw;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  padding: 88px 36px 92px;
+  pointer-events: none;
+}
+
+.stage-grid {
   width: 100%;
   display: grid;
-  grid-template-columns: minmax(260px, 400px) 1fr minmax(260px, 370px);
+  grid-template-columns: minmax(280px, 410px) 1fr minmax(290px, 390px);
   align-items: end;
   gap: 24px;
 }
 
-/* Crisp Architectural Reveal (Zero slow fade-in; sharp easeOutExpo clip/slide at Stage 3) */
+/* ============================================================================
+   ARKNIGHTS-INSPIRED STAGGERED SHUTTER MASK REVEAL (Stage 3 Handover)
+   ============================================================================ */
 [data-reveal] {
+  position: relative;
   opacity: 0;
-  transform: translateY(16px);
+  clip-path: inset(0 100% 0 0);
+  transform: translateX(-14px);
   pointer-events: none;
   transition:
-    opacity 220ms cubic-bezier(0.16, 1, 0.3, 1),
-    transform 460ms cubic-bezier(0.16, 1, 0.3, 1);
+    opacity 180ms steps(2),
+    clip-path 520ms cubic-bezier(0.16, 1, 0.3, 1),
+    transform 520ms cubic-bezier(0.16, 1, 0.3, 1);
 }
 
-.hero-stage.is-revealed [data-reveal='1'] {
+[data-reveal='2'] {
+  clip-path: inset(0 0 0 100%);
+  transform: translateX(14px);
+}
+
+.single-stage.is-revealed [data-reveal='1'] {
   opacity: 1;
-  transform: translateY(0);
+  clip-path: inset(0 0 0 0);
+  transform: translateX(0);
   pointer-events: auto;
   transition-delay: 0ms;
 }
 
-.hero-stage.is-revealed [data-reveal='2'] {
+.single-stage.is-revealed [data-reveal='2'] {
   opacity: 1;
-  transform: translateY(0);
+  clip-path: inset(0 0 0 0);
+  transform: translateX(0);
   pointer-events: auto;
-  transition-delay: 90ms;
+  transition-delay: 110ms;
 }
 
-/* Bottom-Left Identity Lockup */
-.hero-identity {
-  grid-column: 1;
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-}
-
-.eyebrow-row {
+/* Shared Arknights Panel Kicker */
+.panel-kicker {
   display: flex;
   align-items: center;
   gap: 10px;
   font-family: 'JetBrains Mono', monospace;
-  font-size: 10.5px;
+  font-size: 10px;
   letter-spacing: 0.1em;
   color: var(--fg-muted);
+  margin-bottom: 10px;
 }
 
-.eyebrow-rule {
+.kicker-tag {
+  color: var(--klein);
+  font-weight: 600;
+}
+
+.kicker-rule {
   flex: 1;
   height: 1px;
   background-color: var(--rule-strong);
-  max-width: 72px;
 }
 
-.eyebrow-domain {
+.kicker-code {
   color: var(--fg);
 }
 
-.hero-wordmark {
-  font-family: 'Space Grotesk', sans-serif;
+.kicker-online {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--fg);
+}
+
+.online-dot {
+  width: 6px;
+  height: 6px;
+  background-color: var(--klein);
+  display: inline-block;
+}
+
+/* ============================================================================
+   BOTTOM-LEFT: 凛冬初十 IDENTITY MODULE
+   ============================================================================ */
+.panel-identity {
+  grid-column: 1;
+  display: flex;
+  flex-direction: column;
+}
+
+.title-lockup {
+  display: flex;
+  align-items: baseline;
+  gap: 14px;
+  flex-wrap: wrap;
+}
+
+.cn-name {
+  font-family: 'Noto Sans SC', 'Space Grotesk', sans-serif;
   font-weight: 700;
-  font-size: clamp(36px, 4.4vw, 62px);
-  line-height: 0.94;
-  letter-spacing: -0.04em;
+  font-size: clamp(34px, 4.1vw, 54px);
+  line-height: 1.02;
+  letter-spacing: 0.04em;
   color: var(--fg);
 }
 
-.hero-slogan {
-  font-family: 'JetBrains Mono', 'Noto Sans SC', monospace;
-  font-size: 12px;
-  letter-spacing: 0.04em;
-  color: var(--fg-muted);
-  padding-top: 6px;
-  border-top: 1px solid var(--rule);
+.en-sub {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  color: var(--fg-dim);
 }
 
-/* Bottom-Right Swiss Index Navigation */
-.hero-nav {
+.role-line {
+  margin-top: 12px;
+  padding-top: 10px;
+  border-top: 1px solid var(--rule);
+  font-family: 'JetBrains Mono', 'Noto Sans SC', monospace;
+  font-size: 11.5px;
+  letter-spacing: 0.04em;
+  color: var(--fg);
+}
+
+.bio-line {
+  margin-top: 5px;
+  font-family: 'Noto Sans SC', sans-serif;
+  font-size: 12.5px;
+  color: var(--fg-muted);
+  line-height: 1.5;
+}
+
+/* ============================================================================
+   BOTTOM-RIGHT: QQ CONTACT & QUICK LINKS MODULE
+   ============================================================================ */
+.panel-contact {
   grid-column: 3;
   display: flex;
   flex-direction: column;
 }
 
-.nav-header {
+/* Hero Interactive QQ Copy Bar (Arknights Tactical Action Plate) */
+.qq-action {
+  position: relative;
   display: flex;
-  justify-content: space-between;
   align-items: center;
-  padding-bottom: 8px;
-  border-bottom: 1px solid var(--rule-strong);
+  justify-content: space-between;
+  gap: 12px;
+  width: 100%;
+  padding: 11px 14px;
+  border: 1px solid var(--rule-strong);
+  background-color: var(--bg);
   font-family: 'JetBrains Mono', monospace;
+  margin-bottom: 8px;
+  transition: border-color 100ms steps(2), background-color 100ms steps(2), color 100ms steps(2);
+}
+
+.qq-action::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  width: 3px;
+  background-color: var(--klein);
+}
+
+.qq-action:hover,
+.qq-action:focus-visible {
+  border-color: var(--klein);
+  background-color: var(--hover-bg);
+  outline: none;
+}
+
+.qq-action.is-copied {
+  border-color: var(--klein);
+  background-color: var(--klein);
+  color: var(--klein-fg);
+}
+
+.qq-left {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  padding-left: 4px;
+}
+
+.qq-badge {
   font-size: 10px;
+  font-weight: 700;
   letter-spacing: 0.1em;
+  padding: 2px 6px;
+  border: 1px solid var(--rule-strong);
   color: var(--fg-muted);
 }
 
-.nav-scroll-cue {
-  color: var(--klein);
-  font-weight: 600;
+.qq-action.is-copied .qq-badge {
+  border-color: rgba(247, 245, 240, 0.55);
+  color: var(--klein-fg);
 }
 
-.nav-list {
-  list-style: none;
+.qq-number {
+  font-size: 17px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  font-variant-numeric: tabular-nums;
+}
+
+.qq-state {
+  font-size: 10.5px;
+  font-weight: 600;
+  letter-spacing: 0.1em;
+  color: var(--klein);
+}
+
+.qq-action.is-copied .qq-state {
+  color: var(--klein-fg);
+}
+
+/* Crisp 1px Swiss Link Index */
+.quick-links {
   display: flex;
   flex-direction: column;
 }
 
-.nav-item {
+.q-link {
   display: grid;
-  grid-template-columns: 30px auto 1fr 16px;
+  grid-template-columns: 26px auto 1fr 16px;
   align-items: baseline;
   gap: 10px;
-  padding: 9px 2px;
+  padding: 8px 2px;
   border-bottom: 1px solid var(--rule);
-  font-family: 'JetBrains Mono', monospace;
+  font-family: 'JetBrains Mono', 'Noto Sans SC', monospace;
   transition: color 100ms steps(2), border-color 100ms steps(2), padding-left 180ms cubic-bezier(0.16, 1, 0.3, 1);
 }
 
-.nav-item:hover,
-.nav-item:focus-visible {
+.q-link:hover,
+.q-link:focus-visible {
   color: var(--klein);
   border-bottom-color: var(--klein);
   padding-left: 8px;
   outline: none;
 }
 
-.nav-num {
-  font-size: 10.5px;
+.q-idx {
+  font-size: 10px;
   color: var(--fg-dim);
-  font-weight: 500;
 }
 
-.nav-item:hover .nav-num {
+.q-link:hover .q-idx {
   color: var(--klein);
 }
 
-.nav-name {
-  font-family: 'Space Grotesk', sans-serif;
-  font-size: 14px;
+.q-label {
+  font-size: 12.5px;
   font-weight: 600;
-  letter-spacing: 0.06em;
+  letter-spacing: 0.05em;
 }
 
-.nav-desc {
-  font-size: 10px;
+.q-val {
+  font-size: 10.5px;
   color: var(--fg-muted);
   text-align: right;
-  letter-spacing: 0.04em;
+  letter-spacing: 0.03em;
 }
 
-.nav-arrow {
+.q-arrow {
   font-size: 11px;
   text-align: right;
   opacity: 0.65;
 }
 
-.nav-item:hover .nav-arrow {
+.q-link:hover .q-arrow {
   opacity: 1;
 }
 
 /* ============================================================================
-   BELOW-THE-FOLD SWISS EDITORIAL ARCHIVE (01 WORKS — 04 ABOUT)
-   ============================================================================ */
-.editorial-shell {
-  position: relative;
-  z-index: 10;
-  max-width: 1360px;
-  margin: 0 auto;
-  padding: 24px 36px 96px;
-  background: linear-gradient(
-    to bottom,
-    transparent 0px,
-    var(--surface) 140px,
-    var(--surface) 100%
-  );
-}
-
-.editorial-divider {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  padding: 12px 0;
-  border-top: 1px solid var(--rule-strong);
-  border-bottom: 1px solid var(--rule);
-  font-family: 'JetBrains Mono', monospace;
-  font-size: 10.5px;
-  letter-spacing: 0.1em;
-  color: var(--fg-muted);
-  margin-bottom: 64px;
-}
-
-.ed-section {
-  padding: 48px 0 72px;
-  border-bottom: 1px solid var(--rule);
-  scroll-margin-top: 72px;
-}
-
-.ed-about {
-  border-bottom: none;
-  padding-bottom: 24px;
-}
-
-.ed-head {
-  display: grid;
-  grid-template-columns: 72px 1fr auto;
-  align-items: start;
-  gap: 20px;
-  margin-bottom: 36px;
-}
-
-.ed-num {
-  font-family: 'JetBrains Mono', monospace;
-  font-size: 13px;
-  font-weight: 600;
-  color: var(--klein);
-  padding-top: 6px;
-  letter-spacing: 0.08em;
-}
-
-.ed-title {
-  font-family: 'Space Grotesk', sans-serif;
-  font-size: clamp(26px, 3vw, 38px);
-  font-weight: 700;
-  letter-spacing: -0.025em;
-  line-height: 1.05;
-}
-
-.ed-sub {
-  margin-top: 8px;
-  font-size: 13.5px;
-  color: var(--fg-muted);
-  max-width: 560px;
-  line-height: 1.55;
-}
-
-.ed-count {
-  font-family: 'JetBrains Mono', monospace;
-  font-size: 10.5px;
-  letter-spacing: 0.1em;
-  color: var(--fg-dim);
-  padding-top: 8px;
-}
-
-/* 01 WORKS TABLE */
-.works-table {
-  border-top: 1px solid var(--rule-strong);
-}
-
-.work-row {
-  display: grid;
-  grid-template-columns: 72px 1fr 240px;
-  gap: 20px;
-  padding: 24px 8px;
-  border-bottom: 1px solid var(--rule);
-  align-items: start;
-  transition: background-color 120ms steps(2), border-color 120ms steps(2);
-}
-
-.work-row:hover,
-.work-row:focus-visible {
-  background-color: var(--surface-hover);
-  border-bottom-color: var(--klein);
-  outline: none;
-}
-
-.work-id {
-  font-family: 'JetBrains Mono', monospace;
-  font-size: 11px;
-  color: var(--fg-muted);
-  padding-top: 3px;
-}
-
-.work-row:hover .work-id,
-.work-row:hover .work-arrow {
-  color: var(--klein);
-}
-
-.work-cat {
-  font-family: 'JetBrains Mono', monospace;
-  font-size: 10px;
-  letter-spacing: 0.09em;
-  color: var(--fg-dim);
-  margin-bottom: 6px;
-}
-
-.work-name {
-  font-family: 'Space Grotesk', sans-serif;
-  font-size: 20px;
-  font-weight: 600;
-  letter-spacing: -0.015em;
-  margin-bottom: 6px;
-}
-
-.work-summary {
-  font-size: 13.5px;
-  color: var(--fg-muted);
-  line-height: 1.55;
-  max-width: 600px;
-}
-
-.work-meta {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 12px;
-  padding-top: 4px;
-  font-family: 'JetBrains Mono', monospace;
-  font-size: 10.5px;
-  color: var(--fg-muted);
-  letter-spacing: 0.06em;
-}
-
-.work-arrow {
-  font-size: 14px;
-}
-
-/* 02 LAB GRID */
-.lab-grid {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  border-top: 1px solid var(--rule-strong);
-  border-left: 1px solid var(--rule);
-}
-
-.lab-cell {
-  padding: 24px;
-  border-right: 1px solid var(--rule);
-  border-bottom: 1px solid var(--rule);
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-  min-height: 196px;
-  transition: background-color 120ms steps(2);
-}
-
-.lab-cell:hover,
-.lab-cell:focus-visible {
-  background-color: var(--surface-hover);
-  outline: none;
-}
-
-.lab-top {
-  display: flex;
-  justify-content: space-between;
-  font-family: 'JetBrains Mono', monospace;
-  font-size: 10px;
-  letter-spacing: 0.08em;
-  color: var(--fg-dim);
-}
-
-.lab-code {
-  color: var(--klein);
-  font-weight: 600;
-}
-
-.lab-title {
-  font-family: 'Space Grotesk', sans-serif;
-  font-size: 18px;
-  font-weight: 600;
-}
-
-.lab-spec {
-  font-size: 13px;
-  color: var(--fg-muted);
-  line-height: 1.55;
-  flex: 1;
-}
-
-.lab-foot {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  padding-top: 12px;
-  border-top: 1px solid var(--rule);
-  font-family: 'JetBrains Mono', monospace;
-  font-size: 10px;
-  letter-spacing: 0.08em;
-  color: var(--fg-muted);
-}
-
-/* 03 NOTES LIST */
-.notes-list {
-  border-top: 1px solid var(--rule-strong);
-}
-
-.note-row {
-  display: grid;
-  grid-template-columns: 72px 92px 1fr 76px 20px;
-  align-items: baseline;
-  gap: 16px;
-  padding: 18px 8px;
-  border-bottom: 1px solid var(--rule);
-  transition: background-color 120ms steps(2), border-color 120ms steps(2);
-}
-
-.note-row:hover,
-.note-row:focus-visible {
-  background-color: var(--surface-hover);
-  border-bottom-color: var(--klein);
-  outline: none;
-}
-
-.note-index,
-.note-date,
-.note-read {
-  font-family: 'JetBrains Mono', monospace;
-  font-size: 11px;
-  color: var(--fg-muted);
-  letter-spacing: 0.06em;
-}
-
-.note-row:hover .note-index,
-.note-row:hover .note-arrow {
-  color: var(--klein);
-}
-
-.note-title {
-  font-family: 'Space Grotesk', 'Noto Sans SC', sans-serif;
-  font-size: 15.5px;
-  font-weight: 500;
-}
-
-.note-arrow {
-  text-align: right;
-  font-family: 'JetBrains Mono', monospace;
-  font-size: 12px;
-}
-
-/* 04 ABOUT */
-.about-grid {
-  display: grid;
-  grid-template-columns: 1.15fr 1fr;
-  gap: 48px;
-  padding-top: 16px;
-  border-top: 1px solid var(--rule-strong);
-}
-
-.about-statement p {
-  font-size: 17px;
-  line-height: 1.65;
-  color: var(--fg);
-}
-
-.about-statement .about-cn {
-  margin-top: 14px;
-  font-size: 14px;
-  color: var(--fg-muted);
-  line-height: 1.75;
-}
-
-.about-specs {
-  display: flex;
-  flex-direction: column;
-}
-
-.spec-row {
-  display: flex;
-  justify-content: space-between;
-  align-items: baseline;
-  gap: 16px;
-  padding: 12px 0;
-  border-bottom: 1px solid var(--rule);
-  font-family: 'JetBrains Mono', monospace;
-  font-size: 11.5px;
-}
-
-.spec-k {
-  color: var(--fg-dim);
-  letter-spacing: 0.08em;
-}
-
-.spec-v {
-  color: var(--fg);
-  text-align: right;
-}
-
-.spec-link {
-  color: var(--klein);
-  font-weight: 600;
-}
-
-.spec-link:hover {
-  text-decoration: underline;
-}
-
-.ed-footer {
-  margin-top: 56px;
-  padding-top: 16px;
-  border-top: 1px solid var(--rule-strong);
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 16px;
-  font-family: 'JetBrains Mono', monospace;
-  font-size: 10.5px;
-  letter-spacing: 0.08em;
-  color: var(--fg-muted);
-}
-
-.back-top-link:hover {
-  color: var(--klein);
-}
-
-/* ============================================================================
-   RESPONSIVE ADAPTATION (TABLET & MOBILE PORTRAIT)
+   MOBILE & COMPACT VIEWPORT ADAPTATION (SINGLE-SCREEN ZERO OVERLAP)
    ============================================================================ */
 @media (max-width: 960px) {
-  .hero-stage {
-    padding: 88px 20px 88px;
+  .single-stage {
+    padding: 76px 18px 80px;
   }
 
-  .hero-grid {
+  .stage-grid {
     grid-template-columns: 1fr;
-    gap: 18px;
+    gap: 14px;
   }
 
-  .hero-identity {
-    grid-column: 1;
-    gap: 6px;
-  }
-
-  .hero-wordmark {
-    font-size: clamp(32px, 9.5vw, 46px);
-  }
-
-  .hero-nav {
+  .panel-identity,
+  .panel-contact {
     grid-column: 1;
   }
 
-  .nav-list {
+  .panel-kicker {
+    margin-bottom: 6px;
+  }
+
+  .cn-name {
+    font-size: clamp(28px, 8.2vw, 40px);
+  }
+
+  .en-sub {
+    font-size: 11.5px;
+  }
+
+  .role-line {
+    margin-top: 8px;
+    padding-top: 7px;
+    font-size: 10.5px;
+  }
+
+  .bio-line {
+    font-size: 11.5px;
+  }
+
+  .qq-action {
+    padding: 9px 12px;
+    margin-bottom: 6px;
+  }
+
+  .qq-number {
+    font-size: 15px;
+  }
+
+  .quick-links {
     display: grid;
     grid-template-columns: 1fr 1fr;
-    column-gap: 16px;
+    column-gap: 14px;
   }
 
-  .nav-item {
-    grid-template-columns: 24px 1fr 14px;
-    padding: 8px 0;
+  .q-link {
+    grid-template-columns: 22px 1fr 14px;
+    padding: 7px 0;
   }
 
-  .nav-desc {
+  .hide-sm {
     display: none;
-  }
-
-  .editorial-shell {
-    padding: 20px 20px 76px;
-  }
-
-  .ed-head {
-    grid-template-columns: 44px 1fr;
-  }
-
-  .ed-count {
-    display: none;
-  }
-
-  .work-row {
-    grid-template-columns: 1fr;
-    gap: 8px;
-    padding: 20px 0;
-  }
-
-  .lab-grid {
-    grid-template-columns: 1fr;
-  }
-
-  .note-row {
-    grid-template-columns: 52px 1fr 20px;
-  }
-
-  .note-date,
-  .note-read {
-    display: none;
-  }
-
-  .about-grid {
-    grid-template-columns: 1fr;
-    gap: 28px;
   }
 }
 
@@ -845,7 +562,7 @@ body.is-scrolled .hud-bottom {
   }
 
   .hud-row {
-    padding: 12px 12px;
+    padding: 11px 12px;
   }
 
   .hud-corner {
@@ -856,28 +573,27 @@ body.is-scrolled .hud-bottom {
     display: none;
   }
 
-  .control-tags {
-    gap: 4px;
-  }
-
-  .swiss-tag {
-    height: 22px;
-    padding: 0 6px;
+  .hud-status-pill {
+    height: 20px;
+    padding: 0 7px;
     font-size: 9px;
-    letter-spacing: 0.04em;
+  }
+}
+
+/* Fallback for ultra-short landscape phones so nothing clips */
+@media (max-height: 640px) {
+  html,
+  body {
+    overflow-y: auto;
   }
 
-  .ed-footer {
-    flex-direction: column;
-    align-items: flex-start;
+  .single-stage {
+    height: auto;
+    min-height: 100svh;
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  html {
-    scroll-behavior: auto;
-  }
-
   [data-reveal] {
     transition: none;
   }
